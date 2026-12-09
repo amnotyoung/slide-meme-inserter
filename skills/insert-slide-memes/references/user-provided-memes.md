@@ -37,7 +37,7 @@ A user-provided exact asset may bypass the searched-candidate established-format
 
 1. Inspect the image before editing the deck.
 2. Preserve the original file.
-3. For a recognized circulating meme, use common-use and record its source and `common-use-unverified` status. No license evidence or separate rights approval is needed before copying or embedding. Complete a strict/practical review only when that mode is requested.
+3. For a recognized circulating meme, use common-use and record its source and `common-use-unverified` status. No license evidence or separate rights approval is needed before copying or embedding. Complete a strict review only when that mode is requested.
 4. Do not crop, recolor, remove text, or otherwise edit the raster unless requested.
 5. Set `data-meme-origin="user-provided"`.
 6. Set `data-meme-source` to the attribution URL and render the same source at the planned attribution location.
@@ -105,10 +105,11 @@ The example is an intake record. For a widely circulating supplied meme, set
 `recognition_evidence` note, and record the actual source/attribution fields. Then
 use `rights_status: common-use-unverified` and `status: selected` after the plan
 audit. The original creator and license may remain unknown. Known use modes are
-recorded with their distribution; omit both if unknown. Non-meme supplied assets
-can use documented clearance or the explicitly requested practical review instead
-of being mislabeled as circulating memes. See
-[rights-clearance.md](rights-clearance.md) for those optional modes.
+recorded with their distribution; omit both if unknown. A supplied broadcast, film,
+drama, or news still can use `asset_kind: scene-still` with
+`established_format: false`. Other non-meme supplied assets need documented
+clearance instead of being mislabeled as circulating memes. See
+[rights-clearance.md](rights-clearance.md) for strict mode.
 
 ## Delivery
 

@@ -9,7 +9,7 @@
     {
       "name": "slide-meme-inserter",
       "source": "./",
-      "description": "HTML 슬라이드 기획 또는 후처리에서 유명 밈을 common-use로 활용하며, strict 권리 검토는 요청 시 적용합니다.",
+      "description": "비영리 교육·발표용 HTML 슬라이드의 기획 또는 후처리에서 유명 밈과 장면 짤을 common-use로 활용하며, strict 권리 검토는 요청 시 적용합니다.",
       "version": "0.1.0"
     }
   ]

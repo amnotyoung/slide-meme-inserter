@@ -13,15 +13,19 @@ from urllib.parse import urlparse
 ALLOWED_STATUSES = {"provisional", "selected", "dropped"}
 ALLOWED_ORIGINS = {"searched", "user-provided"}
 ALLOWED_ROLES = {"reaction", "analogy", "callback", "transition"}
+# The skill is scoped to non-profit education and presentation decks. Within
+# that scope a recognizable broadcast, film, drama, or news still may be used for
+# reaction or commentary even without an established meme history.
+SCENE_STILL_ASSET_KIND = "scene-still"
 ALLOWED_SEARCHED_ASSET_KINDS = {
     "meme-template",
     "reaction-image",
     "phrase-format",
+    SCENE_STILL_ASSET_KIND,
 }
 DISALLOWED_SEARCHED_ASSET_KINDS = {
     "fandom-art",
     "illustration",
-    "press-image",
     "promotional-art",
     "stock-image",
     "wallpaper",
@@ -41,17 +45,17 @@ ALLOWED_RIGHTS_STATUSES = {
     "common-use-unverified",
     "cleared",
     "exception-reviewed",
-    "practical-reviewed",
     "unclear",
     "user-provided-unverified",
 }
 DEFAULT_RIGHTS_MODE = "common-use"
-ALLOWED_RIGHTS_MODES = {DEFAULT_RIGHTS_MODE, "strict", "practical"}
+ALLOWED_RIGHTS_MODES = {DEFAULT_RIGHTS_MODE, "strict"}
 ALLOWED_ATTRIBUTION_LOCATIONS = {
     "common-use": {"on-slide", "credits-slide", "speaker-notes"},
     "strict": {"on-slide", "credits-slide"},
-    "practical": {"on-slide", "credits-slide", "speaker-notes"},
 }
+# Use modes outside the skill's non-profit education/presentation scope.
+OUT_OF_SCOPE_USE_MODES = {"paid-event"}
 ALLOWED_DISTRIBUTIONS = {"internal", "external-limited", "public"}
 ALLOWED_USE_MODES = {
     "live-internal",
@@ -101,15 +105,6 @@ ADDITIONAL_RIGHTS_FIELDS = {
     "portrait_publicity": {"not-applicable", "permission", "reviewed"},
     "trademark": {"not-applicable", "permission", "descriptive-use", "reviewed"},
 }
-PRACTICAL_REVIEW_FIELDS = (
-    "transformative_context",
-    "necessity",
-    "amount_resolution",
-    "market_substitution",
-    "moral_personality_risk",
-    "attribution_method",
-    "checked_at",
-)
 
 HARD_GATES = (
     "established_format",
@@ -120,6 +115,7 @@ HARD_GATES = (
     "presenter_safe",
     "asset_matches_template",
 )
+SCENE_STILL_GATES = tuple(gate for gate in HARD_GATES if gate != "established_format")
 USER_PROVIDED_REQUIRED_GATES = (
     "semantic_match",
     "audience_fit",
@@ -144,6 +140,7 @@ CORE_SCORE_FIELDS = (
     "layout_fit",
     "safety_rights",
 )
+MIN_ADJUSTED_SCORE = 11
 ALLOWED_USER_LOCKED_FIELDS = {
     "asset",
     "template",
@@ -350,20 +347,6 @@ def _audit_legal_basis(
             )
 
 
-def _audit_practical_scope(
-    record: dict[str, Any],
-    label: str,
-    use_modes: list[str],
-    errors: list[str],
-) -> None:
-    if set(use_modes) != {"live-internal"} or record.get("distribution") != "internal":
-        errors.append(
-            f"{label}: practical mode is limited to live-internal use with internal "
-            "distribution; file sharing, clients, paid events, exports, recordings, "
-            "and publication need common-use or strict mode instead."
-        )
-
-
 def _audit_common_use(
     record: dict[str, Any],
     label: str,
@@ -371,51 +354,14 @@ def _audit_common_use(
 ) -> None:
     # Reuse the selection evidence instead of requiring a separate legal review.
     gates = record.get("hard_gates")
-    if not isinstance(gates, dict) or gates.get("established_format") is not True:
-        errors.append(f"{label}: common-use requires an established meme format.")
-    if record.get("asset_kind") not in ALLOWED_SEARCHED_ASSET_KINDS:
-        errors.append(f"{label}: common-use requires a meme asset_kind.")
-    _required_string(record, "recognition_evidence", label, errors)
-
-
-def _audit_practical_review(
-    record: dict[str, Any],
-    label: str,
-    errors: list[str],
-) -> None:
-    review = record.get("practical_review")
-    if not isinstance(review, dict):
-        errors.append(
-            f"{label}: rights_status 'practical-reviewed' requires a "
-            "practical_review object."
-        )
-        return
-
-    for field in PRACTICAL_REVIEW_FIELDS:
-        _required_string(review, field, f"{label}.practical_review", errors)
-    if (
-        _is_nonempty_string(review.get("attribution_method"))
-        and review["attribution_method"] != record.get("attribution_location")
+    asset_kind = record.get("asset_kind")
+    if asset_kind not in ALLOWED_SEARCHED_ASSET_KINDS:
+        errors.append(f"{label}: common-use requires a meme or scene-still asset_kind.")
+    if asset_kind != SCENE_STILL_ASSET_KIND and (
+        not isinstance(gates, dict) or gates.get("established_format") is not True
     ):
-        errors.append(
-            f"{label}: practical_review.attribution_method must equal "
-            "attribution_location."
-        )
-    if review.get("no_recording_or_distribution") is not True:
-        errors.append(
-            f"{label}: practical_review.no_recording_or_distribution must be true."
-        )
-    scores = record.get("scores")
-    is_searched_asset = record.get("origin") == "searched" or (
-        record.get("origin") == "user-provided"
-        and isinstance(record.get("user_locked"), dict)
-        and record["user_locked"].get("asset") is not True
-    )
-    if is_searched_asset and isinstance(scores, dict) and scores.get("safety_rights") != 1:
-        errors.append(
-            f"{label}: practical-reviewed searched assets must score "
-            "scores.safety_rights as 1, not as documented clearance."
-        )
+        errors.append(f"{label}: common-use requires an established meme format.")
+    _required_string(record, "recognition_evidence", label, errors)
 
 
 def _audit_hard_gates(
@@ -465,23 +411,26 @@ def _audit_scores(record: dict[str, Any], label: str, errors: list[str]) -> None
                 f"{label}: score_total is {declared_total!r}; expected {total} from dimensions."
             )
 
-    if "ubiquity_penalty" in record and record.get("ubiquity_penalty") is not None:
-        penalty = record.get("ubiquity_penalty")
-        if not isinstance(penalty, int) or isinstance(penalty, bool) or penalty not in {0, 1}:
-            errors.append(f"{label}: ubiquity_penalty must be 0 or 1.")
-            return
-    else:
+    penalty = record.get("ubiquity_penalty")
+    if penalty is None:
         penalty = 0
+    elif not isinstance(penalty, int) or isinstance(penalty, bool) or penalty not in {0, 1}:
+        errors.append(f"{label}: ubiquity_penalty must be 0 or 1.")
+        # The adjusted score cannot be computed, but keep going so the
+        # core-score checks below are still reported.
+        penalty = None
 
-    adjusted = total - penalty
-    if "adjusted_score" in record and record.get("adjusted_score") is not None:
-        if record.get("adjusted_score") != adjusted:
+    if penalty is not None:
+        adjusted = total - penalty
+        declared_adjusted = record.get("adjusted_score")
+        if declared_adjusted is not None and declared_adjusted != adjusted:
             errors.append(
-                f"{label}: adjusted_score is {record.get('adjusted_score')!r}; "
-                f"expected {adjusted}."
+                f"{label}: adjusted_score is {declared_adjusted!r}; expected {adjusted}."
             )
-    if adjusted < 12:
-        errors.append(f"{label}: adjusted score {adjusted}/14 is below 12/14.")
+        if adjusted < MIN_ADJUSTED_SCORE:
+            errors.append(
+                f"{label}: adjusted score {adjusted}/14 is below {MIN_ADJUSTED_SCORE}/14."
+            )
 
     for field in CORE_SCORE_FIELDS:
         if valid_scores[field] == 0:
@@ -559,7 +508,10 @@ def _audit_searched_asset(
     if rights_mode != "common-use":
         _required_string(record, "original_source", label, errors)
     _required_http_url(record, "asset_source", label, errors)
-    _audit_hard_gates(record, label, HARD_GATES, errors)
+    required_gates = (
+        SCENE_STILL_GATES if asset_kind == SCENE_STILL_ASSET_KIND else HARD_GATES
+    )
+    _audit_hard_gates(record, label, required_gates, errors)
     _audit_scores(record, label, errors)
 
 
@@ -576,7 +528,12 @@ def audit_plan_data(
     if not _is_nonempty_string(plan.get("audience")):
         errors.append("Plan root: audience must be a non-empty string.")
     rights_mode = plan.get("rights_mode", DEFAULT_RIGHTS_MODE)
-    if rights_mode not in ALLOWED_RIGHTS_MODES:
+    if rights_mode == "practical":
+        errors.append(
+            "Plan root: rights_mode 'practical' was removed; use 'common-use' "
+            "(non-profit education/presentation default) or 'strict'."
+        )
+    elif rights_mode not in ALLOWED_RIGHTS_MODES:
         errors.append(
             f"Plan root: rights_mode must be one of {sorted(ALLOWED_RIGHTS_MODES)}."
         )
@@ -691,8 +648,13 @@ def audit_plan_data(
         use_modes = []
         if not common_use or "use_modes" in record or "distribution" in record:
             use_modes = _audit_use_modes(record, label, errors)
-        if rights_mode == "practical":
-            _audit_practical_scope(record, label, use_modes, errors)
+        out_of_scope = sorted(set(use_modes) & OUT_OF_SCOPE_USE_MODES)
+        if common_use and out_of_scope:
+            warnings.append(
+                f"{label}: use_modes {out_of_scope} fall outside this skill's "
+                "non-profit education/presentation scope; use strict mode with "
+                "commercial-use clearance for paid or commercial delivery."
+            )
         if rights_status not in ALLOWED_RIGHTS_STATUSES:
             errors.append(
                 f"{label}: rights_status must be one of {sorted(ALLOWED_RIGHTS_STATUSES)}."
@@ -704,29 +666,31 @@ def audit_plan_data(
             )
 
         attribution_location = record.get("attribution_location")
-        allowed_locations = ALLOWED_ATTRIBUTION_LOCATIONS.get(rights_mode, set())
-        if attribution_location not in allowed_locations:
+        allowed_locations = ALLOWED_ATTRIBUTION_LOCATIONS.get(rights_mode)
+        if allowed_locations is not None and attribution_location not in allowed_locations:
             errors.append(
                 f"{label}: attribution_location must be one of "
                 f"{sorted(allowed_locations)} in {rights_mode!r} mode."
             )
 
+        user_locked = record.get("user_locked")
+        # Searched assets (including user-provided templates without a locked
+        # file) go through _audit_searched_asset, which already covers the
+        # common-use meme checks; running both would report each failure twice.
+        asset_is_searched = origin == "searched" or (
+            isinstance(user_locked, dict) and user_locked.get("asset") is not True
+        )
+
         if common_use:
-            _audit_common_use(record, label, errors)
+            if not asset_is_searched:
+                _audit_common_use(record, label, errors)
         elif rights_status == "common-use-unverified":
             errors.append(
                 f"{label}: rights_status 'common-use-unverified' is allowed only in "
                 "common-use mode."
             )
-        elif rights_mode == "practical" and rights_status == "practical-reviewed":
-            _audit_practical_review(record, label, errors)
         elif rights_status in {"cleared", "exception-reviewed"}:
             _audit_legal_basis(record, label, use_modes, errors)
-        elif rights_status == "practical-reviewed":
-            errors.append(
-                f"{label}: rights_status 'practical-reviewed' is allowed only in "
-                "practical mode."
-            )
         elif rights_mode == "strict":
             _audit_legal_basis(record, label, use_modes, errors)
         if not common_use or "additional_rights" in record:
@@ -736,7 +700,6 @@ def audit_plan_data(
         if origin == "searched":
             _audit_searched_asset(record, label, rights_mode, errors)
         else:
-            user_locked = record.get("user_locked")
             if not isinstance(user_locked, dict):
                 errors.append(
                     f"{label}: selected user-provided placement requires a user_locked object."

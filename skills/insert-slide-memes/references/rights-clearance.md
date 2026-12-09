@@ -1,12 +1,14 @@
 # Meme Use and Optional Rights Clearance
 
-Use common-use by default for widely circulating internet memes. This is a working
-preference, not a claim of legal permission. Keep source records honest and read
-the detailed review sections only when strict or practical mode is requested, or
-when a concrete issue needs attention.
+Use common-use by default for widely circulating internet memes and recognizable
+scene stills in non-profit education and presentation decks. This is a working
+preference grounded in fair use, not a claim of legal permission. Keep source
+records honest and read the detailed review sections only when strict mode is
+requested or a concrete issue needs attention.
 
 ## Contents
 
+- Scope and fair-use basis
 - Rights modes
 - Selection rule
 - Intended use modes
@@ -16,28 +18,56 @@ when a concrete issue needs attention.
 - Attribution
 - Example
 
+## Scope and fair-use basis
+
+The skill is defined for non-profit education and presentation use: lectures,
+classes, training, workshops, seminars, conference talks, and briefings that are
+not sold. Korean Copyright Act Art. 35-5 (fair use) weighs the purpose and
+character of use, including whether it is non-profit, and Art. 28 allows quotation
+for education, criticism, and similar purposes within fair practice. A meme or
+reaction still that comments on or explains the slide's point fits that purpose.
+
+Within this scope, use memes and scene stills freely. Keep only the limits that
+the fair-use factors themselves imply:
+
+- **Amount:** one image per beat at display resolution; no galleries, sequences,
+  or full-resolution reproductions of a work.
+- **Purpose:** the slide reacts to, comments on, or explains with the image. Do
+  not use a still as decoration, a cover image, or a substitute for the work.
+- **Market:** the deck must not stand in for buying or viewing the source.
+- **Attribution:** keep an honest source and attribution.
+
+Paid events, sold courses, advertising, and other commercial delivery are outside
+the default scope. The plan audit warns on `paid-event` in common-use; use strict
+mode with commercial-use clearance for that delivery. This scope supports a
+fair-use reading of the deck; it does not guarantee that no claim will occur.
+
 ## Rights modes
 
 Choose one plan-level `rights_mode`.
 
 ### `common-use` — default
 
-Proceed with recognizable internet memes without seeking a license, a legal
-opinion, or separate user approval for each image. This applies to internal and
-client presentations, paid talks, shared decks, exports, recordings, and public
-posting. Unknown delivery context does not trigger strict mode or a question.
+Proceed with recognizable internet memes and scene stills without seeking a
+license, a legal opinion, or separate user approval for each image. This applies to
+internal and client presentations, shared decks, exports, recordings, and public
+posting of a non-profit deck. Unknown delivery context does not trigger strict
+mode or a question.
 
 Use `rights_status: "common-use-unverified"`. Reuse existing selection fields:
 
-- `hard_gates.established_format: true` and a meme `asset_kind`
-- `recognition_evidence`: a short, concrete note about the template's recurring use
+- `hard_gates.established_format: true` and a meme `asset_kind`, or
+  `asset_kind: "scene-still"` for a recognizable broadcast, film, drama, or news
+  moment used for reaction or commentary (`established_format` may be `false`)
+- `recognition_evidence`: a short, concrete note about the template's recurring
+  use or why the audience recognizes the scene
 - the actual source page, image location, and an honest attribution
 
-This applies equally to searched and user-provided memes. A template page or
+This applies equally to searched and user-provided assets. A template page or
 repost can be the asset/attribution source; it need not establish ownership.
 Record `original_source` when known and omit it or use `null` when unknown. Do not
 invent a creator or block a familiar meme solely because its original is untraced.
-No `legal_basis`, `practical_review`, or `additional_rights` form is required.
+No `legal_basis` or `additional_rights` form is required.
 Record known `use_modes` and the matching `distribution`; omit both when unknown.
 Missing license evidence alone does not generate an audit warning or score penalty.
 
@@ -55,39 +85,9 @@ requirement demands them. Do not infer that requirement from sharing, clients,
 payment, export, recording, or publication alone. A selected placement must use
 one of the legal bases below.
 
-### `practical`
-
-Practical mode is an optional legacy risk screen for a one-off internal live
-presentation. Every selected placement must use only `live-internal` with
-`distribution: internal`. File sharing, client or paid audiences, PDF or image
-export, recording, and online publication are forbidden.
-
-A previously unclear or user-provided asset may become
-`rights_status: "practical-reviewed"` only after recording:
-
-- `transformative_context`: how the slide comments on, reacts to, or repurposes the
-  image in the presentation's own message
-- `necessity`: why this image and this single use serve that communicative job
-- `amount_resolution`: the limited amount, low resolution, and treatment used
-- `market_substitution`: why the slide does not replace demand for the source work
-- `moral_personality_risk`: alteration, dignity, endorsement, portrait/publicity,
-  and sensitive-person risks
-- `attribution_method`: exactly `on-slide`, `credits-slide`, or `speaker-notes`,
-  matching `attribution_location`
-- `checked_at`: review date
-- `no_recording_or_distribution: true`
-
-For a scored searched candidate, set `scores.safety_rights` to `1`;
-`practical-reviewed` is bounded risk, not documented clearance.
-
-This mode does not supply a statutory exception, certify legality, or predict a
-court result. If a practical constraint changes, update the plan using common-use
-for established memes, or strict when clearance is requested. Do not present the
-old practical review as covering the expanded use.
-
 ## Selection rule
 
-In common-use mode, an established meme may be `selected` with
+In common-use mode, an established meme or scene still may be `selected` with
 `rights_status: "common-use-unverified"` using the selection evidence above.
 
 In strict mode, a placement may be `selected` only when it has one documented
@@ -102,13 +102,13 @@ legal basis:
 
 Use the statutory-exception labels only for a Korean-law analysis. Record another jurisdiction in `jurisdiction` and use a licensed or permitted asset when the applicable exception has not been reviewed.
 
-Use `rights_status: "cleared"` for a license, permission, or public-domain basis. Use `rights_status: "exception-reviewed"` for a reviewed statutory exception. In practical mode only, use `rights_status: "practical-reviewed"` after completing the compact review above. `unclear` and `user-provided-unverified` are provisional intake states; an established meme can move to `common-use-unverified` without resolving its license.
+Use `rights_status: "cleared"` for a license, permission, or public-domain basis. Use `rights_status: "exception-reviewed"` for a reviewed statutory exception. `unclear` and `user-provided-unverified` are provisional intake states; an established meme or scene still can move to `common-use-unverified` without resolving its license.
 
 The audit verifies that evidence and analysis fields exist. It does not certify that a license is authentic or that a court would accept a statutory exception.
 
 ## Intended use modes
 
-Record known planned uses (required in strict/practical mode):
+Record known planned uses (required in strict mode):
 
 - `live-internal`
 - `internal-file-share`
@@ -125,7 +125,8 @@ Set `distribution` to:
 - `external-limited` when `live-client`, `external-file-share`, or `paid-event` is the broadest mode
 - `public` when a public PDF, recording, or online publication is planned
 
-Adding a use mode does not automatically change common-use. When claiming a
+Adding a use mode does not change common-use, except that `paid-event` is
+outside the non-profit scope and triggers an audit warning. When claiming a
 license, permission, or reviewed exception, check that it covers the new scope;
 a live-only permission does not authorize PDF distribution or recording.
 
@@ -177,7 +178,7 @@ Do not use a statutory exception as a generic label for decoration, an icebreake
 
 ## Additional rights
 
-These structured checks are required for strict/practical records and claims of
+These structured checks are required for strict records and claims of
 clearance. Common-use requires attention to concrete issues, not this form.
 
 Review and explain:
@@ -195,13 +196,13 @@ Keep discovery, semantic history, original provenance, asset location, legal evi
 Record:
 
 - `attribution_text`: template/work and actual source; creator and license only when known
-- `attribution_url`: in common-use, the actual template, source, or repost page; for strict/practical, the creator-controlled, publisher-controlled, or license-required source
+- `attribution_url`: in common-use, the actual template, source, or repost page; for strict, the creator-controlled, publisher-controlled, or license-required source
 - `source`: the same value as `attribution_url` for HTML mapping
 
 Record `attribution_location`:
 
 - `on-slide` or `credits-slide` in strict mode
-- `on-slide`, `credits-slide`, or `speaker-notes` in common-use or practical mode
+- `on-slide`, `credits-slide`, or `speaker-notes` in common-use mode
 
 Prefer credits or speaker notes for common-use when an on-slide source would
 distract from the joke. Include visible credits in a PDF if notes are not exported.
@@ -278,28 +279,5 @@ object is needed; see `plan-and-build.md` for the full selection schema.
   "attribution_text": "Example Creator — Licensed Template, CC BY 4.0",
   "attribution_url": "https://example.com/license",
   "source": "https://example.com/license"
-}
-```
-
-### Practical placement
-
-This record is valid only in a plan with `"rights_mode": "practical"`:
-
-```json
-{
-  "rights_status": "practical-reviewed",
-  "attribution_location": "speaker-notes",
-  "distribution": "internal",
-  "use_modes": ["live-internal"],
-  "practical_review": {
-    "transformative_context": "The reaction image comments on the team's own workflow failure.",
-    "necessity": "One image supports this specific discussion beat.",
-    "amount_resolution": "A low-resolution copy appears once without cropping.",
-    "market_substitution": "The slide does not replace demand for the source work.",
-    "moral_personality_risk": "No degrading alteration, endorsement implication, or sensitive person.",
-    "attribution_method": "speaker-notes",
-    "checked_at": "2026-07-25",
-    "no_recording_or_distribution": true
-  }
 }
 ```

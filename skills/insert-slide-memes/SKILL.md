@@ -1,11 +1,29 @@
 ---
 name: insert-slide-memes
-description: Plan, select, and add context-aware, recognizable memes to HTML slide decks, either while building a new presentation or editing a completed deck. Use widely circulating internet memes by default, with strict rights clearance available on request. Accept user-supplied images, URLs, template names, captions, and placements; preserve source honesty, safety, accessibility, and layout. Search across languages and meme cultures when the user has not fixed the asset. Use for meme-aware HTML presentations, adding supplied or searched memes, and reviewing meme placement.
+description: Plan, select, and add context-aware, recognizable memes and reaction stills to HTML slide decks for non-profit education and presentation use, either while building a new presentation or editing a completed deck. Use widely circulating internet memes and recognizable scene stills by default within fair-use limits, with strict rights clearance available on request. Accept user-supplied images, URLs, template names, captions, and placements; preserve source honesty, safety, accessibility, and layout. Search across languages and meme cultures when the user has not fixed the asset. Use for meme-aware HTML presentations, adding supplied or searched memes, and reviewing meme placement.
 ---
 
 # Insert Slide Memes
 
 Use humor as pacing, analogy, reaction, or callback. Keep the deck's argument primary.
+
+## Scope
+
+This skill serves non-profit education and presentation decks: lectures, classes,
+training, workshops, seminars, conference talks, and briefings that are not sold.
+Within that scope, use memes and reaction stills as freely as fair use reasonably
+allows. A non-profit, educational, or commentary purpose weighs in favor of use
+under Korean Copyright Act Art. 35-5 (fair use) and Art. 28 (quotation), so do not
+add caution beyond these limits:
+
+- one image per beat, at display resolution, supporting the slide's point
+- the slide comments on, reacts to, or explains with the image; it does not
+  reproduce the source work for its own sake or substitute for it
+- honest source and attribution
+
+Paid events, sold courses, advertising, and other commercial use fall outside the
+default scope. Use strict mode with commercial-use clearance for those. The scope
+supports a fair-use reading of the deck; it is not a legal guarantee.
 
 Resolve `references/` and `scripts/` relative to the directory containing this `SKILL.md`. Do not assume the current working directory is the plugin root.
 
@@ -24,18 +42,15 @@ Rights mode is separate from `postprocess` or `plan-and-build`. Honor an explici
 choice and record it as root-level `rights_mode` in the JSON plan.
 
 - `common-use` is the default, including when delivery context is unknown. Use a
-  widely circulating internet meme when its established use and slide fit are
-  clear. Record the source and `rights_status: common-use-unverified`; no license
-  proof, legal-review form, or separate user approval is needed. File sharing,
-  clients, paid talks, exports, recording, and public posting do not automatically
-  change this mode.
+  widely circulating internet meme, or a recognizable broadcast, film, drama, or
+  news still for reaction or commentary, when its slide fit is clear. Record the
+  source and `rights_status: common-use-unverified`; no license proof,
+  legal-review form, or separate user approval is needed. File sharing, client
+  briefings, exports, recording, and public posting of a non-profit deck do not
+  change this mode. A `paid-event` use mode is outside scope; the plan audit warns.
 - `strict` is opt-in when the user asks for cleared assets or a stated project
   requirement calls for them. A selected asset needs a license, permission,
   public-domain basis, or documented statutory exception.
-- `practical` remains available on explicit request for a one-off `live-internal` presentation with
-  `distribution: internal`, no file sharing, no client or paid audience, and no
-  export, recording, or publication. It permits a selected asset after the compact
-  practical review in the rights contract; it does not declare the use lawful.
 - Do not ask the user to reconfirm common-use for each asset or infer a clearance
   requirement from the audience alone. Popularity is a workflow selection basis,
   not permission or a promise that claims will not occur.
@@ -44,16 +59,16 @@ choice and record it as root-level `rights_mode` in the JSON plan.
 
 1. Establish audience, setting, language, formality, shared references, humor tolerance, and known intended uses. In common-use, unknown delivery details do not block work. Treat an unverified shared reference as absent; do not infer fandom, gaming, political, or subculture affinity from profession, nationality, age, or technical fluency.
 2. Read [references/meme-playbook.md](references/meme-playbook.md).
-3. Apply [references/rights-clearance.md](references/rights-clearance.md). In common-use, the existing meme-recognition evidence and an honest source record are sufficient; skip legal-review paperwork. Read the detailed clearance sections only for strict or practical mode, or a concrete issue with the chosen asset.
+3. Apply [references/rights-clearance.md](references/rights-clearance.md). In common-use, the existing meme-recognition evidence and an honest source record are sufficient; skip legal-review paperwork. Read the detailed clearance sections only for strict mode or a concrete issue with the chosen asset.
 4. Read [references/user-provided-memes.md](references/user-provided-memes.md) when the user supplies any asset, URL, template name, caption, or placement instruction.
 5. Define the communicative job before searching for an image.
 6. For every unresolved placement, start globally established meme discovery with Imgflip's template and active-caption ecosystem. Use it to compare comic execution, variation, and fatigue; use Know Your Meme or another maintained contextual source afterward to verify established meaning and origin. When the target culture is poorly represented on Imgflip, use a regional source first and record why. Explore globally common, regional or language-specific, and relevant professional or community meme ecosystems as coverage, not a quota.
-7. Apply every hard gate in the playbook before scoring or sourcing an asset. A caption cannot turn promotional art, wallpaper, stock imagery, fandom art, or an unrelated illustration into a meme.
+7. Apply every hard gate in the playbook before scoring or sourcing an asset. A caption cannot turn promotional art, wallpaper, stock imagery, fandom art, or an unrelated illustration into a meme. A recognizable broadcast, film, drama, or news still may be selected as `asset_kind: scene-still` without a documented meme history when the moment itself carries the reaction or commentary; it still passes every other gate.
 8. Prefer an established, recognizable template whose familiar meaning performs part of the joke. Write a new slide-specific caption for that template. Do not generate a new visual meme format or AI-original illustration unless the user explicitly asks.
-9. Record the rights mode, discovery route and page, humor evidence, per-dimension score, recognition basis, identity signal, source roles, known uses, attribution location, and gate results in a machine-readable JSON plan. Add legal or practical review fields only when the selected mode requires them. Run `python3 <skill-root>/scripts/audit_meme_plan.py path/to/meme-plan.json --strict` before downloading or inserting an asset. This CLI flag treats audit warnings as failures; it does not select strict rights mode.
+9. Record the rights mode, discovery route and page, humor evidence, per-dimension score, recognition basis, identity signal, source roles, known uses, attribution location, and gate results in a machine-readable JSON plan. Add legal review fields only when strict mode requires them. Run `python3 <skill-root>/scripts/audit_meme_plan.py path/to/meme-plan.json --strict` before downloading or inserting an asset. This CLI flag treats audit warnings as failures; it does not select strict rights mode.
 10. Localize the caption while preserving the template's familiar meaning.
-11. Keep active-humor discovery, semantic history, original provenance, asset location, legal evidence, and attribution as separate facts. An Imgflip discovery page is not semantic or legal evidence, and a Know Your Meme history page is not the asset source. For Korean candidates, follow the Korean source hierarchy and static-image workflow in the playbook. Download only a candidate that already passed selection; never hotlink third-party images or capture frames from video.
-12. Use the adaptive density rules in the playbook instead of a fixed deck-wide count. Treat the audience-specific range as a soft ceiling, not a quota; zero memes is valid, and long decks may exceed three when enough high-value placements pass every gate. Normally leave at least five non-meme content slides between distinct meme beats, account for section dividers and live demonstrations that already reset attention, and use at most one meme per slide. Honor an explicit user count while warning if it materially weakens the deck.
+11. Keep active-humor discovery, semantic history, original provenance, asset location, legal evidence, and attribution as separate facts. An Imgflip discovery page is not semantic or legal evidence, and a Know Your Meme history page is not the asset source. For Korean candidates, follow the Korean source hierarchy and static-image workflow in the playbook. Download only a candidate that already passed selection; never hotlink third-party images or capture frames from video. The frame-capture ban exists because playing and seeking video is too slow and costly, not for rights reasons; use an existing static image instead.
+12. Use the adaptive density rules in the playbook instead of a fixed deck-wide count. Treat the audience-specific range as a soft ceiling, not a quota; zero memes is valid, and long decks may exceed three when enough high-value placements pass every gate. Normally leave at least three non-meme content slides between distinct meme beats, account for section dividers and live demonstrations that already reset attention, and use at most one meme per slide. Honor an explicit user count while warning if it materially weakens the deck.
 13. Reject a searched candidate that decorates, repeats the slide, needs explanation, depends on an unverified subculture, implies an unsupported presenter identity, or weakens the presenter's credibility. Missing license evidence or an unknown original creator alone does not make a common-use meme provisional.
 
 ## Mode: `postprocess`
@@ -108,9 +123,9 @@ For each proposed placement record:
 - candidates considered across cultures and why the winner is most recognizable
 - caption or setup, preferably under 12 words
 - separate semantic, asset, and HTML attribution sources; original source when known
-- plan-level rights mode: `common-use` (default), `strict`, or `practical`
+- plan-level rights mode: `common-use` (default) or `strict`
 - rights status, known intended use modes, distribution scope, and attribution location
-- legal evidence and additional-rights forms only for strict/practical review or a claimed clearance; common-use needs no extra review object
+- legal evidence and additional-rights forms only for strict review or a claimed clearance; common-use needs no extra review object
 - attribution text, URL, and location
 - layout and primary-content tradeoff
 - risk: audience fit, ambiguity, stereotype, copyright, or dated reference
@@ -178,10 +193,10 @@ Adapt values to the deck. Do not introduce global `img`, `figure`, or typography
 - Do not target protected traits, appearance, disability, victims, junior staff, customers, or identifiable coworkers.
 - Avoid political, sexual, violent, insulting, or profanity-heavy material by default.
 - Treat gaming, sports-team, entertainment-franchise, political, religious, and other fandom imagery as a material presenter-identity signal. Do not use it for a searched candidate without concrete audience evidence and explicit user approval.
-- Reject promotional art, wallpapers, press images, stock images, and unrelated illustrations as searched memes even when their slogan or subject creates a topical word association.
+- Reject promotional art, wallpapers, stock images, and unrelated illustrations as searched memes even when their slogan or subject creates a topical word association. A press or broadcast still qualifies only as a `scene-still` whose recognizable moment does the communicative work.
 - Use widespread meme circulation as sufficient for common-use selection, while keeping legal permission unverified. Do not invent assurances about legality or the likelihood of a claim.
 - Use public Imgflip examples to understand format rhythm and current variation; do not copy another user's distinctive caption verbatim as the deck's punchline.
-- For a recognizable, widely circulating meme, use `common-use-unverified` and proceed. In strict mode, use a cleared alternative or document a statutory-exception analysis. In practical mode, complete the requested review and use `practical-reviewed`.
+- For a recognizable, widely circulating meme or scene still, use `common-use-unverified` and proceed. In strict mode, use a cleared alternative or document a statutory-exception analysis.
 - Address concrete issues such as an explicit reuse restriction, an actual rights-holder objection, or a misleading endorsement; do not impose a speculative legal checklist on routine memes. Update known use modes when delivery changes without automatically switching common-use to strict.
 - Never invent an image source, license, quotation, or attribution.
 - Do not let a meme shrink body text, cover controls, cause overflow, or become necessary to understand the slide.
