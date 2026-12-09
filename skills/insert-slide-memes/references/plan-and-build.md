@@ -132,7 +132,7 @@ Unknown `original_source` may be `null` or omitted. Derived or redundant fields
 (`source`, `score_total`, `adjusted_score`, and zero `ubiquity_penalty`) may be
 omitted—the auditor derives them from `attribution_url` and `scores`—or included
 and verified for exact agreement. No extra rights-review form is required. For
-opt-in strict/practical, use the fields in [rights-clearance.md](rights-clearance.md).
+opt-in strict, use the fields in [rights-clearance.md](rights-clearance.md).
 
 ## Placement logic
 
@@ -163,7 +163,7 @@ Keep the humor job provisional while planning the outline. Commit to an exact te
 4. all seven score dimensions are recorded and satisfy the threshold;
 5. semantic, original, asset, attribution, and rights fields remain distinct;
 6. discovery route, direct discovery page, and concrete humor evidence are recorded, with a fallback reason for a non-Imgflip-first route;
-7. common-use has an established meme, source, and honest unverified rights status, or the requested strict/practical review is complete;
+7. common-use has an established meme or scene still, source, and honest unverified rights status, or the requested strict review is complete;
 8. any material presenter-identity signal has explicit user approval;
 9. a callback points to an earlier setup;
 10. the layout can survive the target and smaller viewport; and

@@ -4,7 +4,7 @@
 
 Apply these gates before scoring, sourcing an asset, or adapting a caption. A searched candidate must pass every gate:
 
-1. **Established format:** The candidate is a recognized meme template, reaction image, or phrase format with documented recurring use. Promotional art, wallpapers, press images, stock photos, fandom art, and unrelated illustrations fail.
+1. **Established format:** The candidate is a recognized meme template, reaction image, or phrase format with documented recurring use. Promotional art, wallpapers, stock photos, fandom art, and unrelated illustrations fail. A `scene-still` (a recognizable broadcast, film, drama, or news moment used for reaction or commentary) is exempt from this gate only; record `established_format: false` and pass every other gate.
 2. **Semantic match:** The template's established meaning—not a coincidental word, character, color, or slogan—matches the communicative job.
 3. **Audience fit:** The recognition basis is broad recognition, concrete evidence from the intended audience, or explicit user approval. `Assumed` is not sufficient.
 4. **Two-second recognition:** The intended audience can recognize both the format and the adaptation within two seconds.
@@ -12,7 +12,7 @@ Apply these gates before scoring, sourcing an asset, or adapting a caption. A se
 6. **Presenter safety:** A context-free screenshot would not falsely imply the presenter's fandom, hobby, politics, identity, or endorsement.
 7. **Asset match:** The selected image is the recognizable meme artifact or a faithful template instance. A later promotional derivative does not become the meme's original or its template.
 
-Reject the candidate when any gate fails. Do not let a high score compensate for a failed gate. A user-provided exact asset may bypass only the established-format gate; it still must pass safety, clarity, accessibility, source-honesty, and layout checks.
+Reject the candidate when any gate fails, except `established_format` for a `scene-still`. Do not let a high score compensate for a failed gate. A user-provided exact asset may bypass only the established-format gate; it still must pass safety, clarity, accessibility, source-honesty, and layout checks.
 
 For a callback, record the earlier slide or moment that introduced the same template, phrase, or joke. Without an earlier setup, classify it as another role or drop it.
 
@@ -28,14 +28,14 @@ Score a candidate from 0–2 on each dimension:
 | Novelty and fatigue | stale default or likely eye-roll | familiar but still usable | fresh to this audience without becoming obscure |
 | Caption clarity | needs explanation | caption carries it | lands at a glance |
 | Layout fit | displaces content | requires rearrangement | fits without weakening hierarchy |
-| Safety and rights | concrete unresolved safety or reuse issue | bounded concern after review; practical-reviewed assets | no concrete concern under common-use, or documented clearance when claimed |
+| Safety and rights | concrete unresolved safety or reuse issue | bounded concern after review | no concrete concern under common-use, or documented clearance when claimed |
 
 In common-use, an unverified license alone does not lower `safety_rights`. A score
 of 2 describes suitability under this working mode; it does not claim clearance.
 
 Apply an additional `-1` ubiquity penalty when a template repeatedly appears as a generic answer across unrelated presentation topics. Common examples include `Confused Math Lady`, `Drake Hotline Bling`, and `This Is Fine`; treat these as illustrative, not as a permanent blacklist. Keep the penalty even when the template remains the best semantic fit.
 
-Record every dimension separately. Insert only candidates that passed every hard gate, have no zero in narrative value, template semantics, audience recognition, caption clarity, layout fit, or safety/rights, and have an adjusted score of at least 12/14 with no unresolved safety concern.
+Record every dimension separately. Insert only candidates that passed every hard gate, have no zero in narrative value, template semantics, audience recognition, caption clarity, layout fit, or safety/rights, and have an adjusted score of at least 11/14 with no unresolved safety concern.
 
 Score novelty only after semantic precision and audience recognition pass. Freshness never compensates for obscurity, weak meaning, or identity risk.
 
@@ -99,9 +99,8 @@ Use these levels in order. Keep semantic history, original provenance, asset loc
    - In common-use, trace the original when readily available; use `null` or omit `original_source` when unknown. A source for recurring use and the actual asset is sufficient. Do not turn original-source tracing into a blocker for familiar memes.
 4. **Determine asset reuse**
    - In default common-use, a widely circulating TV, film, webtoon, creator-video, or celebrity meme may be selected with `rights_status: common-use-unverified`. Its source genre alone does not trigger a license investigation.
-   - Check license or permission details when strict/practical is requested or a concrete restriction has been identified. Finding the original does not itself grant permission.
+   - Check license or permission details when strict mode is requested or a concrete restriction has been identified. Finding the original does not itself grant permission.
    - In strict mode, keep unresolved rights `provisional` even for internal training. Internal use is not permission.
-   - In explicitly requested practical mode, select only for one-off live internal use after the compact review. Broader uses can use common-use, or strict if clearance is requested.
    - Select only an asset that passes the rights contract for the chosen mode.
 
 ### Korean static-image workflow
@@ -111,10 +110,10 @@ Use this order only after a Korean candidate passes the hard gates:
 1. Run image search with the exact phrase, candidate name, and Korean terms such as `짤`, `이미지`, `PNG`, or `JPG`.
 2. Open the strongest contextual result and locate the actual static image URL rather than downloading the search thumbnail.
 3. Confirm that the asset is the recognizable meme artifact or a faithful template instance. Reject wallpapers, promotional art, and unrelated images that merely share a slogan or topic.
-4. Apply [rights-clearance.md](rights-clearance.md). Default common-use needs the established meme and source record, without license proof. Strict and practical require their respective reviews.
+4. Apply [rights-clearance.md](rights-clearance.md). Default common-use needs the established meme or scene still and a source record, without license proof. Strict requires its review.
 5. Record the semantic source, original source when known, contextual page, direct asset URL, rights status, and attribution separately.
 6. Audit the selected plan, then download the JPG, PNG, WebP, or GIF locally. Verify its file type and dimensions and visually inspect that the expression and baked-in text match the intended meaning.
-7. Do not play or seek through a video to capture a frame. If no usable static image is available, use a supplied file or another candidate. Do not ask for license evidence in routine common-use.
+7. Do not play or seek through a video to capture a frame; it is too slow and costly for this workflow. Search for an existing static capture of the scene instead. If none is available, use a supplied file or another candidate. Do not ask for license evidence in routine common-use.
 
 Prefer a user-provided local image when the user already has the desired Korean meme. Preserve the input in place. A recognized circulating meme can be selected and copied in common-use with its license still unverified.
 
@@ -128,7 +127,7 @@ humor_evidence: "<why the active format supports a concise joke for this slide>"
 semantic_source: "<meaning or spread source URL>"
 original_source: "<original URL when known; null or omitted in common-use when unknown>"
 asset_source: "<direct JPG, PNG, WebP, or GIF URL>"
-rights_status: "<common-use-unverified, cleared, exception-reviewed, practical-reviewed, unclear, or user-provided-unverified>"
+rights_status: "<common-use-unverified, cleared, exception-reviewed, unclear, or user-provided-unverified>"
 use_modes: ["<known planned uses; omit with distribution when unknown in common-use>"]
 distribution: "<internal, external-limited, or public>"
 ```
@@ -150,15 +149,15 @@ Prefer one role per asset. A callback usually works better than introducing thre
 
 Do not use a fixed whole-deck maximum. Estimate a soft planning ceiling from the audience and setting:
 
-- subtle, formal, executive, or mixed audience: about one meme per 12–18 content slides
-- conversational internal training or workshop: about one meme per 8–12 content slides
-- internet-native audience with demonstrated shared references: about one meme per 5–8 content slides
+- subtle, formal, executive, or mixed audience: about one meme per 8–12 content slides
+- conversational lecture, class, training, or workshop (default): about one meme per 6–10 content slides
+- internet-native audience with demonstrated shared references: about one meme per 3–6 content slides
 
 These ranges are ceilings for review, not quotas or instructions to create placements. Select high-value narrative beats first, then use the range to detect a deck that is unusually sparse or crowded. Zero memes remains valid, and a long deck may exceed three when every placement passes the hard gates.
 
 Count substantive content slides rather than title, agenda, section-divider, or meme-only slides. Section dividers, live demonstrations, exercises, and strong visual changes already reset attention and can lower the number of memes needed.
 
-Normally leave at least five non-meme content slides between distinct meme beats. Use a shorter gap only when a justified callback or transition works better and the adjacent slides remain clear. Never add a weak candidate to satisfy a ratio.
+Normally leave at least three non-meme content slides between distinct meme beats. Use a shorter gap only when a justified callback or transition works better and the adjacent slides remain clear. Never add a weak candidate to satisfy a ratio.
 
 Good moments:
 
@@ -180,7 +179,7 @@ Weak moments:
 - **Conversational:** Recognizable workplace situation with a concise caption. Use for internal talks and workshops.
 - **Internet-native:** Strong format conventions or niche references. Use only when the audience clearly shares that culture.
 
-Default to subtle when context is missing.
+Default to conversational when context is missing; this skill targets education and presentation decks. Use subtle when the audience is executive, client-facing, or formal.
 
 ## Asset guidance
 
@@ -191,7 +190,7 @@ Add or localize the caption in HTML when practical rather than baking text into 
 For external assets:
 
 1. Open the source page and verify the actual meme asset.
-2. Use common-use by default; record recurring meme use and `common-use-unverified`. Review legal or practical evidence only when that mode is requested or a concrete asset-use issue arises.
+2. Use common-use by default; record recurring meme use and `common-use-unverified`. Review legal evidence only when strict mode is requested or a concrete asset-use issue arises.
 3. Audit the plan before downloading a suitable local copy.
 4. Record the source URL, rights status, and attribution location.
 5. Do not treat search-result availability, source credit, user provision, or internal use as permission.
@@ -218,7 +217,7 @@ For every meme, ask:
 6. Did a familiar default win because it was truly best after the novelty and ubiquity checks, rather than because it was the first recognizable result?
 7. Does the asset read as the intended meme rather than the presenter's fandom, endorsement, or hobby?
 8. Did the candidate pass every hard gate before asset availability or source convenience influenced the choice?
-9. Does the record match the selected mode: ordinary circulating meme in common-use, or the requested strict/practical review?
+9. Does the record match the selected mode: circulating meme or scene still in common-use, or the requested strict review?
 10. Is attribution honest, and have any concrete rights-holder objection, restriction, or misleading endorsement issues been addressed?
 
 Remove the meme if any answer is no.

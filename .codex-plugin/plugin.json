@@ -1,7 +1,7 @@
 {
   "name": "slide-meme-inserter",
   "version": "0.1.0",
-  "description": "Plan, review, and insert recognizable memes into HTML slide decks.",
+  "description": "Plan, review, and insert recognizable memes and reaction stills into non-profit education and presentation HTML decks.",
   "author": {
     "name": "amnotyoung",
     "url": "https://github.com/amnotyoung"
@@ -20,7 +20,7 @@
   "interface": {
     "displayName": "Slide Meme Inserter",
     "shortDescription": "Plan or add familiar internet memes to HTML slide decks.",
-    "longDescription": "Create meme-aware HTML presentations or add recognizable internet memes with common-use defaults, honest source records, and strict rights clearance on request.",
+    "longDescription": "Create meme-aware HTML presentations for non-profit education and talks, adding recognizable internet memes and scene stills within fair-use limits, with honest source records and strict rights clearance on request.",
     "developerName": "amnotyoung",
     "category": "Productivity",
     "capabilities": [

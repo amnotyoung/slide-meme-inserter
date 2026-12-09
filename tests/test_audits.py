@@ -148,8 +148,12 @@ class MemePlanAuditTests(unittest.TestCase):
                 placement["distribution"] = distribution
                 errors, warnings, selected = audit_plan_data(plan)
                 self.assertEqual(errors, [])
-                self.assertEqual(warnings, [])
                 self.assertEqual(len(selected), 1)
+                if use_mode == "paid-event":
+                    self.assertEqual(len(warnings), 1)
+                    self.assertIn("non-profit", warnings[0])
+                else:
+                    self.assertEqual(warnings, [])
 
     def test_omitted_mode_and_unknown_delivery_default_to_common_use(self) -> None:
         plan = common_use_plan()
@@ -214,12 +218,75 @@ class MemePlanAuditTests(unittest.TestCase):
                 self.assertTrue(any("distribution" in error for error in errors))
 
     def test_common_use_status_cannot_bypass_an_explicit_review_mode(self) -> None:
-        for rights_mode in ("strict", "practical"):
-            with self.subTest(rights_mode=rights_mode):
+        plan = common_use_plan()
+        plan["rights_mode"] = "strict"
+        errors, _, _ = audit_plan_data(plan)
+        self.assertTrue(any("allowed only in common-use mode" in e for e in errors))
+
+    def test_practical_mode_and_status_were_removed(self) -> None:
+        plan = common_use_plan()
+        plan["rights_mode"] = "practical"
+        errors, _, _ = audit_plan_data(plan)
+        self.assertTrue(any("'practical' was removed" in e for e in errors))
+
+        plan = valid_plan()
+        plan["placements"][0]["rights_status"] = "practical-reviewed"
+        errors, _, _ = audit_plan_data(plan)
+        self.assertTrue(any("rights_status must be one of" in e for e in errors))
+
+    def test_scene_still_passes_without_established_format(self) -> None:
+        for origin in ("searched", "user-provided"):
+            with self.subTest(origin=origin):
                 plan = common_use_plan()
-                plan["rights_mode"] = rights_mode
+                placement = plan["placements"][0]
+                placement["asset_kind"] = "scene-still"
+                placement["template"] = "Drama scene: stunned reaction"
+                placement["hard_gates"]["established_format"] = False
+                placement["discovery_route"] = "regional-first"
+                placement["discovery_source"] = "https://example.com/scene-search"
+                placement["discovery_fallback_reason"] = (
+                    "Broadcast stills are not catalogued on Imgflip."
+                )
+                placement["attribution_url"] = "https://example.com/scene-search"
+                placement["source"] = placement["attribution_url"]
+                if origin == "user-provided":
+                    placement["origin"] = "user-provided"
+                    placement["user_locked"] = {"asset": True}
+                errors, warnings, selected = audit_plan_data(plan)
+                self.assertEqual(errors, [])
+                self.assertEqual(warnings, [])
+                self.assertEqual(len(selected), 1)
+
+    def test_scene_still_still_requires_quick_recognition(self) -> None:
+        plan = common_use_plan()
+        placement = plan["placements"][0]
+        placement["asset_kind"] = "scene-still"
+        placement["hard_gates"]["established_format"] = False
+        placement["hard_gates"]["two_second_recognition"] = False
+        errors, _, _ = audit_plan_data(plan)
+        self.assertTrue(any("hard gate two_second_recognition" in e for e in errors))
+
+    def test_adjusted_score_threshold_is_eleven(self) -> None:
+        for total, should_pass in ((11, True), (10, False)):
+            with self.subTest(total=total):
+                plan = common_use_plan()
+                placement = plan["placements"][0]
+                scores = placement["scores"]
+                for key in scores:
+                    scores[key] = 1
+                # Seven dimensions at 1 = 7; each 2 adds one point.
+                scores["narrative_value"] = 2
+                scores["template_semantics"] = 2
+                scores["audience_recognition"] = 2
+                if total == 11:
+                    scores["caption_clarity"] = 2
+                placement["score_total"] = total
+                placement["adjusted_score"] = total
                 errors, _, _ = audit_plan_data(plan)
-                self.assertTrue(any("allowed only in common-use mode" in e for e in errors))
+                if should_pass:
+                    self.assertEqual(errors, [])
+                else:
+                    self.assertTrue(any("below 11/14" in e for e in errors))
 
     def test_common_use_does_not_allow_an_unsupported_clearance_claim(self) -> None:
         for status in ("cleared", "exception-reviewed"):
@@ -356,49 +423,6 @@ class MemePlanAuditTests(unittest.TestCase):
             any("unresolved rights cannot be selected" in error for error in errors)
         )
 
-    def test_practical_mode_allows_reviewed_user_provided_asset(self) -> None:
-        plan = valid_plan()
-        plan["rights_mode"] = "practical"
-        placement = plan["placements"][0]
-        placement["origin"] = "user-provided"
-        placement["template"] = "User-provided exact asset"
-        placement["rights_status"] = "practical-reviewed"
-        placement["attribution_location"] = "speaker-notes"
-        placement["user_locked"] = {"asset": True}
-        placement.pop("legal_basis")
-        for field in (
-            "asset_kind",
-            "recognition_basis",
-            "recognition_evidence",
-            "discovery_route",
-            "discovery_source",
-            "discovery_fallback_reason",
-            "humor_evidence",
-            "semantic_source",
-            "original_source",
-            "asset_source",
-            "scores",
-            "score_total",
-            "ubiquity_penalty",
-            "adjusted_score",
-        ):
-            placement.pop(field, None)
-        placement["practical_review"] = {
-            "transformative_context": "Contextual reaction to the team's workflow.",
-            "necessity": "One supplied image at one discussion beat.",
-            "amount_resolution": "Low resolution and no raster edits.",
-            "market_substitution": "No substitute for the source work.",
-            "moral_personality_risk": "No degrading or endorsement context.",
-            "attribution_method": "speaker-notes",
-            "checked_at": "2026-07-25",
-            "no_recording_or_distribution": True,
-        }
-
-        errors, warnings, selected = audit_plan_data(plan)
-        self.assertEqual(errors, [])
-        self.assertEqual(warnings, [])
-        self.assertEqual([record["id"] for record in selected], ["m01"])
-
     def test_internal_searched_asset_with_unclear_rights_is_rejected(self) -> None:
         plan = valid_plan()
         placement = plan["placements"][0]
@@ -408,71 +432,6 @@ class MemePlanAuditTests(unittest.TestCase):
         joined = "\n".join(errors)
         self.assertIn("unresolved rights cannot be selected", joined)
         self.assertIn("requires a legal_basis object", joined)
-
-    def test_practical_mode_allows_reviewed_live_internal_use(self) -> None:
-        plan = valid_plan()
-        plan["rights_mode"] = "practical"
-        placement = plan["placements"][0]
-        placement["rights_status"] = "practical-reviewed"
-        placement["attribution_location"] = "speaker-notes"
-        placement.pop("legal_basis")
-        placement["scores"]["safety_rights"] = 1
-        placement["score_total"] = 12
-        placement["adjusted_score"] = 12
-        placement["practical_review"] = {
-            "transformative_context": (
-                "The image comments on the team's own workflow failure."
-            ),
-            "necessity": "One reaction image supports the specific discussion beat.",
-            "amount_resolution": "A low-resolution copy is shown once without cropping.",
-            "market_substitution": "The slide is not a substitute for the source work.",
-            "moral_personality_risk": (
-                "No degrading alteration, endorsement implication, or sensitive person."
-            ),
-            "attribution_method": "speaker-notes",
-            "checked_at": "2026-07-25",
-            "no_recording_or_distribution": True,
-        }
-
-        errors, warnings, selected = audit_plan_data(plan)
-        self.assertEqual(errors, [])
-        self.assertEqual(warnings, [])
-        self.assertEqual([record["id"] for record in selected], ["m01"])
-
-    def test_practical_mode_rejects_file_sharing(self) -> None:
-        plan = valid_plan()
-        plan["rights_mode"] = "practical"
-        placement = plan["placements"][0]
-        placement["rights_status"] = "practical-reviewed"
-        placement["use_modes"] = ["internal-file-share"]
-        placement.pop("legal_basis")
-        placement["scores"]["safety_rights"] = 1
-        placement["score_total"] = 12
-        placement["adjusted_score"] = 12
-        placement["practical_review"] = {
-            "transformative_context": "Contextual reaction.",
-            "necessity": "One image.",
-            "amount_resolution": "Low resolution.",
-            "market_substitution": "No substitute.",
-            "moral_personality_risk": "Reviewed.",
-            "attribution_method": "on-slide",
-            "checked_at": "2026-07-25",
-            "no_recording_or_distribution": True,
-        }
-
-        errors, _, _ = audit_plan_data(plan)
-        self.assertTrue(any("file sharing" in error for error in errors))
-
-    def test_practical_mode_rejects_broader_use_even_when_licensed(self) -> None:
-        plan = valid_plan()
-        plan["rights_mode"] = "practical"
-        placement = plan["placements"][0]
-        placement["distribution"] = "external-limited"
-        placement["use_modes"] = ["live-client"]
-        placement["legal_basis"]["scope"]["use_modes"] = ["live-client"]
-
-        errors, _, _ = audit_plan_data(plan)
-        self.assertTrue(any("need common-use or strict mode" in error for error in errors))
 
     def test_strict_external_file_share_is_external_limited(self) -> None:
         plan = valid_plan()
@@ -485,41 +444,6 @@ class MemePlanAuditTests(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(warnings, [])
         self.assertEqual([record["id"] for record in selected], ["m01"])
-
-    def test_practical_review_requires_no_distribution_confirmation(self) -> None:
-        plan = valid_plan()
-        plan["rights_mode"] = "practical"
-        placement = plan["placements"][0]
-        placement["rights_status"] = "practical-reviewed"
-        placement.pop("legal_basis")
-        placement["scores"]["safety_rights"] = 1
-        placement["score_total"] = 12
-        placement["adjusted_score"] = 12
-        placement["practical_review"] = {
-            "transformative_context": "Contextual reaction.",
-            "necessity": "One image.",
-            "amount_resolution": "Low resolution.",
-            "market_substitution": "No substitute.",
-            "moral_personality_risk": "Reviewed.",
-            "attribution_method": "on-slide",
-            "checked_at": "2026-07-25",
-            "no_recording_or_distribution": False,
-        }
-
-        errors, _, _ = audit_plan_data(plan)
-        self.assertTrue(
-            any("no_recording_or_distribution must be true" in error for error in errors)
-        )
-
-    def test_strict_mode_rejects_practical_review_status(self) -> None:
-        plan = valid_plan()
-        placement = plan["placements"][0]
-        placement["rights_status"] = "practical-reviewed"
-        placement.pop("legal_basis")
-        errors, _, _ = audit_plan_data(plan)
-        self.assertTrue(
-            any("allowed only in practical mode" in error for error in errors)
-        )
 
     def test_new_public_use_requires_matching_license_scope(self) -> None:
         plan = valid_plan()
@@ -588,6 +512,29 @@ class MemePlanAuditTests(unittest.TestCase):
                     any(f"core score {field} is 0" in error for error in errors)
                 )
 
+    def test_invalid_penalty_still_reports_core_score_zero(self) -> None:
+        plan = common_use_plan()
+        placement = plan["placements"][0]
+        placement["ubiquity_penalty"] = 5
+        placement["scores"]["layout_fit"] = 0
+        placement.pop("score_total")
+        placement.pop("adjusted_score")
+        errors, _, _ = audit_plan_data(plan)
+        self.assertTrue(any("ubiquity_penalty must be 0 or 1" in e for e in errors))
+        self.assertTrue(any("core score layout_fit is 0" in e for e in errors))
+
+    def test_common_use_searched_failures_are_not_reported_twice(self) -> None:
+        plan = common_use_plan()
+        placement = plan["placements"][0]
+        placement.pop("recognition_evidence")
+        placement["asset_kind"] = "wallpaper"
+        placement["hard_gates"]["established_format"] = False
+        errors, _, _ = audit_plan_data(plan)
+        self.assertEqual(len(errors), len(set(errors)))
+        self.assertTrue(any("recognition_evidence" in e for e in errors))
+        self.assertTrue(any("wallpaper is not a meme asset" in e for e in errors))
+        self.assertTrue(any("hard gate established_format" in e for e in errors))
+
     def test_duplicate_selected_slide_id_is_rejected(self) -> None:
         plan = common_use_plan()
         second = json.loads(json.dumps(plan["placements"][0]))
@@ -644,28 +591,6 @@ class MemePlanAuditTests(unittest.TestCase):
         self.assertEqual(warnings, [])
         self.assertEqual([record["id"] for record in selected], ["m01"])
 
-    def test_practical_user_provided_with_scores_does_not_false_positive(self) -> None:
-        plan = valid_plan()
-        plan["rights_mode"] = "practical"
-        placement = plan["placements"][0]
-        placement["origin"] = "user-provided"
-        placement["rights_status"] = "practical-reviewed"
-        placement["attribution_location"] = "speaker-notes"
-        placement["user_locked"] = {"asset": True}
-        placement.pop("legal_basis")
-        placement["practical_review"] = {
-            "transformative_context": "Contextual reaction.",
-            "necessity": "One image.",
-            "amount_resolution": "Low resolution.",
-            "market_substitution": "No substitute.",
-            "moral_personality_risk": "Reviewed.",
-            "attribution_method": "speaker-notes",
-            "checked_at": "2026-07-25",
-            "no_recording_or_distribution": True,
-        }
-        errors, warnings, _ = audit_plan_data(plan)
-        self.assertEqual(errors, [])
-        self.assertEqual(warnings, [])
 
 
 class HtmlPlanCrossCheckTests(unittest.TestCase):
@@ -805,28 +730,12 @@ class HtmlPlanCrossCheckTests(unittest.TestCase):
                 any("attribution text" in error for error in errors)
             )
 
-    def test_practical_speaker_notes_attribution_matches_plan(self) -> None:
+    def test_common_use_speaker_notes_attribution_matches_plan(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
-            plan = valid_plan()
-            plan["rights_mode"] = "practical"
+            plan = common_use_plan()
             placement = plan["placements"][0]
-            placement["rights_status"] = "practical-reviewed"
             placement["attribution_location"] = "speaker-notes"
-            placement.pop("legal_basis")
-            placement["scores"]["safety_rights"] = 1
-            placement["score_total"] = 12
-            placement["adjusted_score"] = 12
-            placement["practical_review"] = {
-                "transformative_context": "Contextual reaction.",
-                "necessity": "One image.",
-                "amount_resolution": "Low resolution.",
-                "market_substitution": "No substitute.",
-                "moral_personality_risk": "Reviewed.",
-                "attribution_method": "speaker-notes",
-                "checked_at": "2026-07-25",
-                "no_recording_or_distribution": True,
-            }
             plan_path = tmp_path / "meme-plan.json"
             html_path = tmp_path / "deck.html"
             image_path = tmp_path / "meme.jpg"
@@ -839,8 +748,8 @@ class HtmlPlanCrossCheckTests(unittest.TestCase):
                     class="slide-meme"
                     data-meme-plan-id="m01"
                     data-meme-role="reaction"
-                    data-meme-template="Licensed Reaction Template"
-                    data-meme-source="https://example.com/license"
+                    data-meme-template="Two Buttons"
+                    data-meme-source="https://imgflip.com/meme/Two-Buttons"
                     data-meme-origin="searched"
                   >
                     <img src="meme.jpg" alt="A confused person looks around" />
@@ -851,8 +760,8 @@ class HtmlPlanCrossCheckTests(unittest.TestCase):
                       class="meme-attribution"
                       data-meme-plan-id="m01"
                       data-meme-attribution-location="speaker-notes"
-                      href="https://example.com/license"
-                    >Example Creator — Licensed Template, CC BY 4.0</a>
+                      href="https://imgflip.com/meme/Two-Buttons"
+                    >Two Buttons — Imgflip template page</a>
                   </aside>
                 </section>
                 """,

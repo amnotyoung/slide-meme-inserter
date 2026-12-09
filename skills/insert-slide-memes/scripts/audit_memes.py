@@ -13,7 +13,12 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from audit_meme_plan import _is_http_url, load_and_audit_plan
+from audit_meme_plan import (
+    ALLOWED_ORIGINS,
+    ALLOWED_ROLES,
+    _is_http_url,
+    load_and_audit_plan,
+)
 
 
 SLIDE_TAGS = {"section", "article", "div"}
@@ -271,9 +276,9 @@ def audit(
             if meme["slide"] is not None
             else f"meme-{index}"
         )
-        if meme["role"] not in {"reaction", "analogy", "callback", "transition"}:
+        if meme["role"] not in ALLOWED_ROLES:
             errors.append(f"{label}: missing or invalid data-meme-role.")
-        if meme["origin"] not in {"searched", "user-provided"}:
+        if meme["origin"] not in ALLOWED_ORIGINS:
             errors.append(f"{label}: missing or invalid data-meme-origin.")
         if not meme["source"]:
             errors.append(f"{label}: missing data-meme-source.")
